@@ -21,7 +21,9 @@ function toast(t,ms=2600){const el=$("#toast");el.textContent=t;el.style.display
 // text/plain menghindari preflight CORS pada Apps Script
 async function post(body){
   const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
-  return r.json();
+  const t=await r.text();
+  try{return JSON.parse(t)}
+  catch(e){throw new Error("Respons server bukan JSON (status "+r.status+"): "+t.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,120))}
 }
 
 function render(){
@@ -98,8 +100,8 @@ async function upload(files){
         else{err="Foto terlalu besar untuk diproses. Coba kecilkan resolusi kamera.";continue}
       }
       const r=await post({action:"upload",name:$("#name").value.trim(),mime:blob.type||"image/jpeg",image:await b64(blob)});
-      if(r.id)ok++;else err=r.error||"";
-    }catch(e){}
+        if(r.id)ok++;else err=r.error||"Server tidak mengembalikan ID foto";
+    }catch(e){err="Gagal: "+(e&&e.message||e);console.error(e)}
   }
   sig="";await load();
   toast(ok?"Terima kasih! "+ok+" foto tersimpan ✦":(err||"Unggahan gagal. Periksa koneksi lalu coba lagi."),4000);
