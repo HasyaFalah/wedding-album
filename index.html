@@ -41,8 +41,20 @@
     <div class="row"><button class="btn alt" id="lbx">Tutup</button><button class="btn alt" id="lbd" hidden>Hapus
         foto</button></div>
   </div>
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+
+  <div class="camov" id="camov" hidden>
+    <video id="vid" autoplay playsinline muted></video>
+    <div class="flash" id="flash"></div>
+    <div class="camn" id="camn"></div>
+    <div class="camrow">
+      <button class="btn alt" id="camx">Tutup</button>
+      <button class="shutter" id="shot" aria-label="Ambil foto"></button>
+      <button class="btn alt" id="flip">Putar</button>
+    </div>
+  </div>
+
+  <script src="config.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 
 </html>

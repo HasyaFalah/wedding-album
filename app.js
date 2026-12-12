@@ -106,6 +106,42 @@ async function upload(files){
   sig="";await load();
   toast(ok?"Terima kasih! "+ok+" foto tersimpan ✦":(err||"Unggahan gagal. Periksa koneksi lalu coba lagi."),4000);
 }
-$("#cam").onclick=()=>$("#fCam").click();
+// ---- Kamera di dalam halaman (hemat memori, tanpa membuka aplikasi kamera bawaan) ----
+let stream=null,facing="environment",taken=0,chain=Promise.resolve();
+async function startCam(){
+  stopCam();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1600},height:{ideal:1600}},audio:false});
+    $("#vid").srcObject=stream;
+  }catch(e){
+    closeCam();
+    toast("Kamera tidak bisa dibuka. Izinkan akses kamera, atau pakai tombol Galeri.",5000);
+  }
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#vid").srcObject=null}
+function openCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("#fCam").click();return}
+  taken=0;$("#camn").textContent="";$("#camov").hidden=false;document.body.classList.add("camopen");startCam();
+}
+function closeCam(){stopCam();$("#camov").hidden=true;document.body.classList.remove("camopen")}
+function shoot(){
+  const v=$("#vid");if(!v.videoWidth)return;
+  const k=Math.min(1,1400/Math.max(v.videoWidth,v.videoHeight));
+  const cv=document.createElement("canvas");cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);
+  cv.getContext("2d").drawImage(v,0,0,cv.width,cv.height);
+  const fl=$("#flash");fl.classList.add("on");setTimeout(()=>fl.classList.remove("on"),120);
+  cv.toBlob(b=>{
+    cv.width=cv.height=0;
+    if(!b){toast("Gagal mengambil foto");return}
+    taken++;$("#camn").textContent="✦ "+taken+" foto diambil";
+    chain=chain.then(()=>upload([b]));
+  },"image/jpeg",.85);
+}
+$("#shot").onclick=shoot;
+$("#camx").onclick=closeCam;
+$("#flip").onclick=()=>{facing=facing==="environment"?"user":"environment";startCam()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#camov").hidden)closeCam()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCam();else if(!$("#camov").hidden)startCam()});
+$("#cam").onclick=openCam;
 $("#pick").onclick=()=>$("#fPick").click();
 for(const id of["#fCam","#fPick"])$(id).addEventListener("change",e=>{upload(e.target.files);e.target.value=""});
